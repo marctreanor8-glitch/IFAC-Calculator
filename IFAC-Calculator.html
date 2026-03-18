@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compound Growth Calculator – IFAC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --pink: #E92D88;
+    --pink-light: rgba(233,45,136,0.10);
+    --pink-mid: rgba(233,45,136,0.35);
+    --dark: #2e2e2e;
+    --text: #f0f0f8;
+    --muted: #8888aa;
+    --card: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+    --green: #00d4a0;
+    --green-light: rgba(0,212,160,0.10);
+    --amber: #f5a623;
+    --amber-light: rgba(245,166,35,0.10);
+    --sidebar-w: 270px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 24px 60px;
+    background-image:
+      radial-gradient(ellipse 70% 50% at 75% 5%, rgba(233,45,136,0.06) 0%, transparent 55%),
+      radial-gradient(ellipse 40% 40% at 15% 90%, rgba(233,45,136,0.03) 0%, transparent 55%);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Page header ── */
+  .page-header {
+    max-width: 1140px;
+    margin: 0 auto 28px;
+    border-left: 3px solid var(--pink);
+    padding-left: 16px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--pink);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .page-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .page-header p {
+    margin-top: 7px;
+    font-size: 0.84rem;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.6;
+  }
+
+  /* ── Two-column shell ── */
+  .shell {
+    max-width: 1140px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: var(--sidebar-w) 1fr;
+    gap: 22px;
+    align-items: start;
+    animation: fadeUp 0.6s ease 0.1s both;
+  }
+
+  @media (max-width: 800px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar { position: static !important; }
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 18px;
+    position: sticky;
+    top: 24px;
+  }
+
+  .sidebar-title {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+
+  .field { margin-bottom: 20px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .field-label {
+    display: block;
+    font-size: 0.77rem;
+    color: var(--muted);
+    font-weight: 400;
+    margin-bottom: 4px;
+  }
+
+  .field-value {
+    display: block;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--text);
+    margin-bottom: 9px;
+    line-height: 1;
+  }
+
+  .field-value.amber { color: var(--amber); }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--pink);
+    border: 2px solid var(--dark);
+    box-shadow: 0 0 0 2px var(--pink);
+    cursor: pointer;
+    transition: box-shadow 0.18s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 0 5px var(--pink-mid);
+  }
+
+  input[type=range].amber-thumb::-webkit-slider-thumb {
+    background: var(--amber);
+    box-shadow: 0 0 0 2px var(--amber);
+  }
+
+  hr.divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 18px 0;
+  }
+
+  /* ── Main panel ── */
+  .main { min-width: 0; }
+
+  /* Narrative */
+  .narrative {
+    padding: 20px 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--pink);
+    border-radius: 14px;
+    margin-bottom: 18px;
+  }
+
+  .narrative p {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(0.98rem, 1.8vw, 1.2rem);
+    font-weight: 400;
+    line-height: 1.7;
+    color: var(--text);
+  }
+
+  .n-nominal { font-weight: 600; color: var(--pink); }
+  .n-real    { font-weight: 600; color: var(--amber); }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  @media (max-width: 520px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .stats-row .stat:first-child { grid-column: 1 / -1; }
+  }
+
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 13px;
+  }
+
+  .stat.pink { border-color: var(--pink-mid); background: var(--pink-light); }
+  .stat.teal { border-color: rgba(0,212,160,0.28); background: var(--green-light); }
+
+  .s-label {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .s-amount {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.45rem);
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .stat.pink .s-amount { color: var(--pink); }
+  .stat.teal .s-amount { color: var(--green); }
+
+  .s-sub {
+    font-size: 0.67rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Chart */
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 18px 12px;
+    margin-bottom: 16px;
+  }
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .chart-title {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.69rem;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .chart-wrap {
+    position: relative;
+    height: 260px;
+  }
+
+  /* Disclaimer */
+  .disclaimer {
+    font-size: 0.69rem;
+    color: var(--muted);
+    line-height: 1.65;
+    padding: 13px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    opacity: 0.75;
+  }
+
+  .disclaimer strong { color: var(--text); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="eyebrow">Independent Financial Advice Centre</div>
+  <h1>Compound Growth Calculator</h1>
+  <p>See how regular saving and investment growth can build wealth over time.</p>
+</div>
+
+<div class="shell">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-title">Scenario Settings</div>
+
+    <div class="field">
+      <span class="field-label">Initial lump sum</span>
+      <span class="field-value" id="lump-label">£10,000</span>
+      <input type="range" id="lump" min="0" max="500000" step="1000" value="10000">
+    </div>
+
+    <div class="field">
+      <span class="field-label">Monthly contributions</span>
+      <span class="field-value" id="monthly-label">£250</span>
+      <input type="range" id="monthly" min="0" max="5000" step="50" value="250">
+    </div>
+
+    <div class="field">
+      <span class="field-label">Time horizon</span>
+      <span class="field-value" id="years-label">20 years</span>
+      <input type="range" id="years" min="1" max="50" step="1" value="20">
+    </div>
+
+    <hr class="divider">
+
+    <div class="field">
+      <span class="field-label">Annual growth rate</span>
+      <span class="field-value" id="rate-label">6%</span>
+      <input type="range" id="rate" min="0.5" max="15" step="0.5" value="6">
+    </div>
+
+    <div class="field">
+      <span class="field-label">Estimated yearly inflation</span>
+      <span class="field-value amber" id="inflation-label">2.5%</span>
+      <input type="range" class="amber-thumb" id="inflation" min="0" max="10" step="0.5" value="2.5">
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <div class="main">
+
+    <div class="narrative">
+      <p id="narrative-text"></p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat pink">
+        <div class="s-label">Projected value</div>
+        <div class="s-amount" id="res-total">–</div>
+        <div class="s-sub">Nominal</div>
+      </div>
+      <div class="stat">
+        <div class="s-label">Total contributions</div>
+        <div class="s-amount" id="res-contrib">–</div>
+        <div class="s-sub">Money you put in</div>
+      </div>
+      <div class="stat teal">
+        <div class="s-label">Growth earned</div>
+        <div class="s-amount" id="res-growth">–</div>
+        <div class="s-sub">Investment return</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">Portfolio growth over time</div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--pink)"></div>Total value</div>
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(255,255,255,0.22)"></div>Contributions</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f5a623"></div>Real value</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chart"></canvas>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>Important:</strong> This calculator is for illustrative purposes only and does not constitute financial advice. It assumes a constant annual growth rate with no charges or taxes deducted. Actual investment returns will vary and are not guaranteed. Past performance is not a reliable indicator of future results. For personalised financial planning, please speak with one of our advisers.
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const fmt = v => '£' + Math.round(v).toLocaleString('en-GB');
+
+  const sliders = {
+    lump:      v => `£${Number(v).toLocaleString('en-GB')}`,
+    monthly:   v => `£${Number(v).toLocaleString('en-GB')}`,
+    years:     v => `${v} year${v==1?'':'s'}`,
+    rate:      v => `${v}%`,
+    inflation: v => `${v}%`
+  };
+
+  Object.keys(sliders).forEach(id => {
+    const el  = document.getElementById(id);
+    const lbl = document.getElementById(id + '-label');
+    el.addEventListener('input', () => { lbl.textContent = sliders[id](el.value); update(); });
+  });
+
+  /* Chart */
+  const ctx = document.getElementById('chart').getContext('2d');
+  const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [
+        {
+          label: 'Total value',
+          data: [],
+          borderColor: '#E92D88',
+          backgroundColor: c => {
+            const {ctx: cx, chartArea} = c.chart;
+            if (!chartArea) return 'transparent';
+            const g = cx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+            g.addColorStop(0, 'rgba(233,45,136,0.32)');
+            g.addColorStop(1, 'rgba(233,45,136,0)');
+            return g;
+          },
+          fill: true, borderWidth: 2, tension: 0.4,
+          pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#E92D88',
+        },
+        {
+          label: 'Contributions',
+          data: [],
+          borderColor: 'rgba(255,255,255,0.18)',
+          backgroundColor: 'rgba(255,255,255,0.04)',
+          fill: true, borderWidth: 1.5, tension: 0.4,
+          pointRadius: 0, borderDash: [4,3],
+        },
+        {
+          label: 'Real value',
+          data: [],
+          borderColor: '#f5a623',
+          backgroundColor: 'transparent',
+          fill: false, borderWidth: 2, tension: 0.4,
+          pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#f5a623',
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(30,30,30,0.97)',
+          titleColor: '#8888aa',
+          bodyColor: '#f0f0f8',
+          borderColor: 'rgba(233,45,136,0.25)',
+          borderWidth: 1,
+          padding: 12,
+          titleFont: { family: 'DM Sans', size: 10 },
+          bodyFont: { family: 'Playfair Display', size: 13 },
+          callbacks: {
+            title: items => `Year ${items[0].label}`,
+            label: item => `  ${item.dataset.label}: ${fmt(item.raw)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.035)' },
+          ticks: { color: '#8888aa', font: { family: 'DM Sans', size: 10 }, maxTicksLimit: 11 },
+          border: { display: false }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.035)' },
+          ticks: {
+            color: '#8888aa', font: { family: 'DM Sans', size: 10 }, maxTicksLimit: 6,
+            callback: v => v >= 1e6 ? '£'+(v/1e6).toFixed(1)+'m' : v >= 1000 ? '£'+(v/1000).toFixed(0)+'k' : '£'+v
+          },
+          border: { display: false }
+        }
+      }
+    }
+  });
+
+  function update() {
+    const lump      = parseFloat(document.getElementById('lump').value);
+    const monthly   = parseFloat(document.getElementById('monthly').value);
+    const years     = parseInt(document.getElementById('years').value);
+    const rate      = parseFloat(document.getElementById('rate').value) / 100;
+    const inflation = parseFloat(document.getElementById('inflation').value) / 100;
+    const inflPct   = parseFloat(document.getElementById('inflation').value);
+    const mRate     = rate / 12;
+
+    const lbls = [], totals = [], contribs = [], reals = [];
+    let bal = lump, contrib = lump;
+
+    for (let y = 0; y <= years; y++) {
+      if (y > 0) {
+        for (let m = 0; m < 12; m++) {
+          bal = (bal + monthly) * (1 + mRate);
+          contrib += monthly;
+        }
+      }
+      lbls.push(y);
+      totals.push(Math.round(bal));
+      contribs.push(Math.round(contrib));
+      reals.push(Math.round(bal / Math.pow(1 + inflation, y)));
+    }
+
+    const finalNom  = totals[totals.length - 1];
+    const finalReal = reals[reals.length - 1];
+    const totalIn   = contribs[contribs.length - 1];
+    const growth    = finalNom - totalIn;
+    const yWord     = years === 1 ? 'year' : 'years';
+
+    document.getElementById('narrative-text').innerHTML = inflPct === 0
+      ? `In ${years} ${yWord}, your portfolio could grow to <span class="n-nominal">${fmt(finalNom)}</span>.`
+      : `In ${years} ${yWord}, the total value of your portfolio could be <span class="n-nominal">${fmt(finalNom)}</span> — but adjusting for inflation at ${inflPct}%, that's the equivalent of <span class="n-real">${fmt(finalReal)}</span> in today's money.`;
+
+    document.getElementById('res-total').textContent   = fmt(finalNom);
+    document.getElementById('res-contrib').textContent = fmt(totalIn);
+    document.getElementById('res-growth').textContent  = fmt(growth);
+
+    chart.data.labels = lbls;
+    chart.data.datasets[0].data = totals;
+    chart.data.datasets[1].data = contribs;
+    chart.data.datasets[2].data = reals;
+    chart.update('active');
+  }
+
+  update();
+</script>
+</body>
+</html>
